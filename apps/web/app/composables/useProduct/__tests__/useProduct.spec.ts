@@ -33,6 +33,9 @@ describe('useProduct', () => {
   it.each([false, true])(
     'keeps the latest variant when an earlier request completes late (with data: %s)',
     async (withData) => {
+      const nuxtApp = useNuxtApp();
+      if (!nuxtApp.$i18n) nuxtApp.provide('i18n', { locale: ref('de') });
+
       const response = (data?: typeof ProductMock) => ({
         data: { value: data ? { data } : null },
         error: { value: null },

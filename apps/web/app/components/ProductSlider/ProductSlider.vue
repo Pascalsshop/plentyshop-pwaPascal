@@ -91,11 +91,9 @@ const { sliderRootRef, shouldLoadImage } = useSliderImagePreload({
   aspect-ratio: 1;
 }
 .amikon-product-slider :deep([data-testid='productcard-name']) {
-  min-height: 5.4em;
   font-size: 19px;
   line-height: 1.35;
   color: #212529;
-  overflow-wrap: anywhere;
 }
 .amikon-product-slider :deep([data-testid='product-card-vertical-price']) {
   font-size: 20px;

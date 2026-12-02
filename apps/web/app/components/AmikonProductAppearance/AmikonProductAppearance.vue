@@ -426,7 +426,6 @@ provide(
 }
 
 .amikon-product--modern :deep(.amikon-product-slider [data-testid='productcard-name']) {
-  min-height: 2.8em;
   color: #252632;
   font-size: clamp(16px, 1.2vw, 18px);
   font-weight: 600;

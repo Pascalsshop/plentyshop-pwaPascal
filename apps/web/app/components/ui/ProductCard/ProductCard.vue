@@ -97,11 +97,12 @@
           <UiLink
             :tag="NuxtLink"
             :to="productPath"
-            class="no-underline"
+            class="max-w-full no-underline"
             variant="secondary"
             data-testid="productcard-name"
+            :title="name"
           >
-            {{ name }}
+            <span class="product-card-title line-clamp-3">{{ name }}</span>
           </UiLink>
           <UiProductAvailability :product="product" />
         </template>
@@ -441,3 +442,10 @@ const differentPrices = (price: number, crossedPrice: number) => {
 
 const NuxtLink = resolveComponent('NuxtLink');
 </script>
+
+<style scoped>
+.product-card-title {
+  min-block-size: 3lh;
+  overflow-wrap: anywhere;
+}
+</style>

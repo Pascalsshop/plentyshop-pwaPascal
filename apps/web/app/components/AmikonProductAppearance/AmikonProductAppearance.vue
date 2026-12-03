@@ -67,7 +67,7 @@ provide(
   margin-top: 20px;
 }
 .amikon-product--arranged :deep([data-testid='price']) {
-  color: #392f6e;
+  color: #000;
   font-size: 28px;
   line-height: 1.3;
 }
@@ -477,6 +477,10 @@ provide(
   font-weight: 700;
 }
 
+.amikon-product :deep([data-testid='technical-data-block'] h2) {
+  color: #000;
+}
+
 .amikon-product--modern :deep([data-testid='item-text-block']) {
   max-width: 1070px;
   margin-top: 24px;
@@ -513,7 +517,7 @@ provide(
   margin-top: 28px;
   padding-top: 18px;
   border-top: 1px solid #e1e1e9;
-  color: #392f6e;
+  color: #000;
   font-size: 1.2rem;
   font-weight: 700;
 }

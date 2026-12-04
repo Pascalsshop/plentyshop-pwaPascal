@@ -538,6 +538,10 @@ watch(
   padding-inline: 15px;
 }
 
+.amikon-header-benefits :deep(.amikon-protected-contact > a) {
+  color: inherit;
+}
+
 @media (min-width: 1200px) {
   .amikon-header--compact-product {
     display: grid;

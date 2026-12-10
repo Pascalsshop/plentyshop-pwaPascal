@@ -32,8 +32,8 @@
         {{ cartGetters.getItemName(cartItem) }}
       </UiLink>
 
-      <div v-if="!cartItem.variation?.bundleComponents" data-testid="cart-item-price">
-        {{ format(cartGetters.getCartItemPrice(cartItem)) }}
+      <div v-if="!cartItem.variation?.bundleComponents && itemPrice != null" data-testid="cart-item-price">
+        {{ format(itemPrice) }}<span v-if="netOnly"> ({{ t('common.labels.netPrice') }})</span>
       </div>
 
       <UiBadges v-if="cartItem.variation" :product="cartItem.variation" :use-availability="true" />
@@ -63,6 +63,7 @@
               :key="property.propertyId"
               :cart-item="cartItem"
               :basket-item-order-param="property"
+              :net-only="netOnly"
             />
           </div>
           <div
@@ -147,12 +148,13 @@ import { SfLoaderCircular, SfIconClose } from '@storefront-ui/vue';
 import type { CartProductCardProps } from '~/components/ui/CartProductCard/types';
 import type { Product } from '@plentymarkets/shop-api';
 import { debounce } from '../../../utils/debounce';
+import { getAmikonNetBasePrice } from '~/utils/amikonNetCart';
 
-const { cartItem, disabled = false } = defineProps<CartProductCardProps>();
+const { cartItem, disabled = false, netOnly = false } = defineProps<CartProductCardProps>();
 const emit = defineEmits(['load']);
 
 const { addModernImageExtension, getImageForViewport } = useModernImage();
-const { quantityLimits, setCartItemQuantity, deleteCartItem } = useCart();
+const { quantityLimits, setCartItemQuantity, deleteCartItem, showNetPrices } = useCart();
 const { send } = useNotification();
 const { format } = usePriceFormatter();
 const localePath = useLocalizedPath();
@@ -253,9 +255,30 @@ const deleteItem = async () => {
   }
 };
 
-const currentFullPrice = computed(() => {
-  return cartGetters.getCartItemPrice(cartItem) * cartGetters.getItemQty(cartItem);
+const confirmedPrice = computed(() => cartGetters.getCartItemPrice(cartItem));
+const matchingNetTier = computed(() => {
+  const { variation } = cartItem;
+  if (!variation?.prices) return undefined;
+
+  return [
+    productGetters.getGraduatedPriceByQuantity(variation, cartItem.quantity),
+    variation.prices.specialOffer,
+    variation.prices.default,
+  ].find((candidate) => {
+    const data = candidate?.data;
+    return (
+      data &&
+      Number.isFinite(data.unitPriceNet) &&
+      Math.round(data.unitPrice * 100) === Math.round(confirmedPrice.value * 100)
+    );
+  });
 });
+
+const itemPrice = computed(() =>
+  netOnly && !showNetPrices.value ? matchingNetTier.value?.data.unitPriceNet : confirmedPrice.value,
+);
+
+const currentFullPrice = computed(() => (itemPrice.value ?? 0) * itemQuantity.value);
 
 const cartItemImage = computed(() => {
   if (cartItem && cartItem.variation) {
@@ -269,11 +292,14 @@ onBeforeUnmount(() => debounceQuantity.cancel());
 
 const NuxtLink = resolveComponent('NuxtLink');
 
-const basePriceSingleValue = computed(
-  () =>
-    productGetters.getGraduatedPriceByQuantity(cartItem.variation ?? ({} as Product), cartItem.quantity)?.basePrice ??
-    productGetters.getDefaultBasePrice(cartItem.variation ?? ({} as Product)),
-);
+const basePriceSingleValue = computed(() => {
+  const { variation } = cartItem;
+  if (!variation) return undefined;
+  const tier = productGetters.getGraduatedPriceByQuantity(variation, cartItem.quantity);
+  const basePrice = tier?.basePrice != null ? tier : variation.prices?.default;
+  if (!netOnly) return basePrice?.basePrice;
+  return getAmikonNetBasePrice(showNetPrices.value ? basePrice : matchingNetTier.value, format);
+});
 
 const path = computed(() => {
   return localePath('/' + cartGetters.getProductPath(cartItem, useCallisto().isEnabled));

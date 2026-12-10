@@ -1,7 +1,9 @@
 import { mount } from '@vue/test-utils';
-import { OrderSummary } from '#components';
-import type { Cart } from '@plentymarkets/shop-api';
+import { OrderSummary, UiCartProductCard } from '#components';
+import type { Cart, Product } from '@plentymarkets/shop-api';
 import { mockNuxtImport } from '@nuxt/test-utils/runtime';
+import { usesAmikonEuNetCart } from '~/utils/amikonNetCart';
+import { ProductMock } from '../../../../__tests__/__mocks__/product.mock';
 
 const { cartState } = vi.hoisted(() => ({ cartState: vi.fn() }));
 mockNuxtImport('useCart', () => cartState);
@@ -129,10 +131,94 @@ describe('<OrderSummary />', () => {
     wrapper.unmount();
   });
 
+  it('only shows confirmed net amounts in the cart, and the payable total and VAT at checkout', async () => {
+    const { format } = usePriceFormatter();
+    const wrapper = mount(OrderSummary, {
+      props: {
+        netOnly: true,
+        cart: {
+          ...cart,
+          itemSum: 2975,
+          itemSumNet: 2458.68,
+          shippingAmount: 121,
+          shippingAmountNet: 100,
+          basketAmount: 3096,
+          basketAmountNet: 2558.68,
+          totalVats: [{ vatAmount: 537.32, vatValue: 21 }],
+          couponDiscount: 50,
+        },
+      },
+    });
+
+    expect(wrapper.get('[data-testid="subtotal"]').text()).toBe(format(2458.68));
+    expect(wrapper.get('[data-testid="shipping"]').text()).toBe(format(100));
+    expect(wrapper.get('[data-testid="total-net"]').text()).toBe(format(2558.68));
+    expect(wrapper.get('[data-testid="cart-net-price-note"]').text()).toBe(t('cart.taxShownAtCheckout'));
+    for (const testId of ['vat', 'total', 'coupon-value']) {
+      expect(wrapper.find(`[data-testid="${testId}"]`).exists()).toBe(false);
+    }
+
+    await wrapper.setProps({ netOnly: false });
+    expect(wrapper.get('[data-testid="total-label"]').text()).toBe(t('common.labels.total'));
+    expect(wrapper.get('[data-testid="total"]').text()).toBe(format(3096));
+    expect(wrapper.get('[data-testid="vat"]').text()).toBe(format(537.32));
+    wrapper.unmount();
+  });
+
+  it('shows pending shipping in the EU net cart when the address is missing', () => {
+    const wrapper = mount(OrderSummary, {
+      props: { cart: { ...cart, shippingAmount: 0, shippingAmountNet: 0 }, netOnly: true },
+    });
+
+    expect(wrapper.get('[data-testid="shipping"]').text()).toBe(t('shipping.method.pendingCost'));
+    wrapper.unmount();
+  });
+
   it('should retain the free-shipping label and omit absent discounts', () => {
     const wrapper = mount(OrderSummary, { props: { cart: { ...cart, shippingAmount: 0 } } });
     expect(wrapper.get('[data-testid="shipping"]').text()).toBe(t('shipping.method.free'));
     expect(wrapper.find('[data-testid="coupon-value"]').exists()).toBe(false);
     wrapper.unmount();
+  });
+});
+
+describe('<UiCartProductCard /> net-only pricing', () => {
+  it('uses the matching net unit price and omits the amount if the net price is unavailable', async () => {
+    cartState.mockReturnValue({ showNetPrices: ref(false), quantityLimits: ref({}) });
+    const item = { ...cart.items![0]!, variation: ProductMock as unknown as Product };
+    const { format } = usePriceFormatter();
+    const wrapper = mount(UiCartProductCard, { props: { cartItem: item, netOnly: true, disabled: true } });
+
+    expect(wrapper.get('[data-testid="cart-item-price"]').text()).toContain(format(151.26050420168));
+    expect(wrapper.get('[data-testid="product-full-price"]').text()).toBe(format(151.26050420168));
+
+    await wrapper.setProps({ cartItem: { ...item, price: 179 } });
+    expect(wrapper.find('[data-testid="cart-item-price"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="product-full-price"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('keeps an existing cart net price without converting it again', () => {
+    cartState.mockReturnValue({ showNetPrices: ref(true), quantityLimits: ref({}) });
+    const item = { ...cart.items![0]!, price: 2458.68 };
+    const { format } = usePriceFormatter();
+    const wrapper = mount(UiCartProductCard, { props: { cartItem: item, netOnly: true, disabled: true } });
+
+    expect(wrapper.get('[data-testid="cart-item-price"]').text()).toContain(format(item.price));
+    expect(wrapper.get('[data-testid="product-full-price"]').text()).toBe(format(item.price));
+    wrapper.unmount();
+  });
+});
+
+describe('EU net cart delivery country', () => {
+  it.each([
+    ['fr', true],
+    ['nl', true],
+    ['de', false],
+    ['ch', false],
+    ['gb', false],
+    ['', false],
+  ])('uses the correct display for %j', (iso, netOnly) => {
+    expect(usesAmikonEuNetCart(iso)).toBe(netOnly);
   });
 });

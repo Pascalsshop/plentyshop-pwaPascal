@@ -423,6 +423,7 @@
     "itemCount": "(Artikelen: {count})",
     "itemRemoved": "Artikel verwijderd uit de winkelwagen",
     "myCart": "Mijn winkelwagen",
+    "taxShownAtCheckout": "De btw wordt getoond bij het afrekenen.",
     "numberInCart": "{count} artikelen in de winkelwagen",
     "numberInWishlist": "{count} artikelen in de verlanglijst"
   },
@@ -535,6 +536,7 @@
     "method": {
       "description": "Beschikbaar nadat u een verzendadres hebt ingevoerd.",
       "free": "Gratis",
+      "pendingCost": "Nog niet berekend",
       "heading": "Verzendmethode",
       "maxDeliveryDays": "Levering binnen {days} dagen",
       "noMethodsAvailable": "Er zijn geen verzendmethoden beschikbaar. Neem contact op met de webshop."

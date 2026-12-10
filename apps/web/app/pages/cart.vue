@@ -9,7 +9,7 @@
       <div v-if="!cartIsEmpty" class="@md:grid @md:grid-cols-12 @md:gap-x-6" data-testid="cart-page-content">
         <div class="col-span-7 mb-2 @md:mb-0">
           <div v-for="(cartItem, index) in cart?.items" :key="cartItem.id">
-            <UiCartProductCard :cart-item="cartItem" :class="{ 'border-t': index === 0 }" />
+            <UiCartProductCard :cart-item="cartItem" :net-only="netOnly" :class="{ 'border-t': index === 0 }" />
           </div>
           <Coupon v-if="viewport.isLessThan('lg')" class="mb-2" />
         </div>
@@ -18,7 +18,7 @@
           :class="{ 'pointer-events-none opacity-50': loading }"
         >
           <SfLoaderCircular v-if="loading" class="absolute top-[130px] right-0 left-0 m-auto z-loader" size="2xl" />
-          <OrderSummary :cart="cart">
+          <OrderSummary :cart="cart" :net-only="netOnly">
             <Coupon v-if="viewport.isGreaterOrEquals('lg')" class="mb-5" />
             <UiButton
               data-testid="checkout-button"
@@ -32,6 +32,7 @@
             <client-only>
               <PayPalExpressButton :disabled="loading" location="cartPage" class="mt-4" type="CartPreview" />
               <PayPalPayLaterBanner
+                v-if="!netOnly"
                 placement="cart"
                 location="cartPage"
                 :amount="cartGetters.getTotal(cartGetters.getTotals(cart))"
@@ -52,6 +53,7 @@
 import { SfLoaderCircular } from '@storefront-ui/vue';
 import { cartGetters } from '@plentymarkets/shop-api';
 import type { Locale } from '#i18n';
+import { usesAmikonEuNetCart } from '~/utils/amikonNetCart';
 
 defineI18nRoute({
   locales: process.env.LANGUAGELIST?.split(',') as Locale[],
@@ -66,6 +68,13 @@ const viewport = useViewport();
 const localePath = useLocalizedPath();
 const { isAuthorized } = useCustomer();
 const { data: cart, cartIsEmpty, loading } = useCart();
+const { default: shippingCountries, fetchAggregatedCountries } = useAggregatedCountries();
+if (!shippingCountries.value.length) await fetchAggregatedCountries();
+const netOnly = computed(() => {
+  const countryId = cartGetters.getShippingCountryId(cart.value);
+  const country = shippingCountries.value.find(({ id }) => id === countryId);
+  return usesAmikonEuNetCart(country?.isoCode2?.toLowerCase() ?? '');
+});
 const goToCheckout = () => (isAuthorized.value ? localePath(paths.checkout) : localePath(paths.guestLogin));
 
 const icon = 'page';

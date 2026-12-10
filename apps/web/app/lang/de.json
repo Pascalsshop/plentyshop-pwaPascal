@@ -337,6 +337,7 @@
     "itemCount": "(Artikel: {count})",
     "itemRemoved": "Artikel aus dem Warenkorb entfernt",
     "myCart": "Mein Warenkorb",
+    "taxShownAtCheckout": "Die Mehrwertsteuer wird in der Kasse angezeigt.",
     "numberInCart": "{count} Artikel im Warenkorb",
     "numberInWishlist": "{count} Artikel in der Wunschliste"
   },
@@ -1255,6 +1256,7 @@
     "method": {
       "description": "Nicht verfügbar, solange keine Lieferadresse angegeben wird.",
       "free": "Kostenlos",
+      "pendingCost": "Noch nicht berechnet",
       "heading": "Versandart",
       "maxDeliveryDays": "Lieferung in {days} Tagen",
       "noMethodsAvailable": "Es sind keine Versandarten verfügbar. Bitte kontaktieren Sie den Webshop-Anbieter.",

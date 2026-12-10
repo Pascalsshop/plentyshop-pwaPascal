@@ -2,11 +2,8 @@
   <div v-if="property" class="ml-4">
     <span class="font-bold">
       {{ basketItemOrderParam.name }}
-      <span
-        v-if="productPropertyGetters.getOrderPropertyLabel(property).surchargeType"
-        data-testid="order-property-surcharge"
-      >
-        ({{ t('orderProperties.vat.' + productPropertyGetters.getOrderPropertyLabel(property).surchargeType) }}
+      <span v-if="surchargeType && (!netOnly || surchargeType === 'plus')" data-testid="order-property-surcharge">
+        ({{ t('orderProperties.vat.' + surchargeType) }}
         {{ format(productPropertyGetters.getOrderPropertySurcharge(property)) }})</span
       >
     </span>
@@ -33,6 +30,9 @@ const loading = ref(false);
 const props = defineProps<CartOrderPropertyProps>();
 const property = computed(() =>
   cartGetters.getPropertyFromCartItem(props.cartItem, Number(props.basketItemOrderParam.propertyId)),
+);
+const surchargeType = computed(
+  () => property.value && productPropertyGetters.getOrderPropertyLabel(property.value).surchargeType,
 );
 
 const value = computed(() => {

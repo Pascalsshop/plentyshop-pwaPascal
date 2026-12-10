@@ -423,6 +423,7 @@
     "itemCount": "(Articles : {count})",
     "itemRemoved": "Article retiré du panier",
     "myCart": "Mon panier",
+    "taxShownAtCheckout": "La TVA est indiquée lors de la commande.",
     "numberInCart": "{count} articles dans le panier",
     "numberInWishlist": "{count} articles dans la liste de souhaits"
   },
@@ -535,6 +536,7 @@
     "method": {
       "description": "Disponible après la saisie d’une adresse de livraison.",
       "free": "Gratuit",
+      "pendingCost": "À calculer",
       "heading": "Mode de livraison",
       "maxDeliveryDays": "Livraison sous {days} jours",
       "noMethodsAvailable": "Aucun mode de livraison n’est disponible. Veuillez contacter la boutique."

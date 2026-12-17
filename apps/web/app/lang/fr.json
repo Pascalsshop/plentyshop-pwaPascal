@@ -415,6 +415,9 @@
     "info": { "heading": "Coordonnées", "email": "E-mail" }
   },
   "cart": {
+    "deliveryCountry": "Pays de livraison",
+    "changeDeliveryAddressCountry": "Pour changer le pays de livraison, modifiez votre adresse lors de la commande.",
+    "deliveryCountryError": "Le pays de livraison n’a pas pu être modifié. Veuillez réessayer.",
     "empty": "Votre panier est vide",
     "emptyImageAlt": "Illustration d’un panier vide",
     "emptyNotification": "Votre panier ne contient aucun article",

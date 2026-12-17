@@ -329,6 +329,9 @@
     "methodChanged": "The selected payment method is not available anymore."
   },
   "cart": {
+    "deliveryCountry": "Delivery country",
+    "changeDeliveryAddressCountry": "To change the delivery country, edit your address at checkout.",
+    "deliveryCountryError": "The delivery country could not be changed. Please try again.",
     "empty": "Your cart is empty",
     "emptyImageAlt": "Image of an empty cart",
     "emptyNotification": "You don't have any items in your cart",

@@ -329,6 +329,9 @@
     "methodChanged": "Die von Ihnen ausgewählte Zahlungsart ist nicht mehr verfügbar."
   },
   "cart": {
+    "deliveryCountry": "Lieferland",
+    "changeDeliveryAddressCountry": "Ändern Sie das Lieferland über Ihre Adresse in der Kasse.",
+    "deliveryCountryError": "Das Lieferland konnte nicht geändert werden. Bitte versuchen Sie es erneut.",
     "empty": "Ihr Warenkorb ist leer",
     "emptyImageAlt": "Bild eines leeren Warenkorbs",
     "emptyNotification": "Sie haben keine Artikel in Ihrem Warenkorb",

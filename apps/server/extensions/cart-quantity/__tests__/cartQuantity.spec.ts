@@ -6,6 +6,7 @@ import type { AxiosInstance } from 'axios';
 import type { MiddlewareConfig } from '@plentymarkets/shop-api/server/types/config';
 import { describe, expect, it, vi } from 'vitest';
 import config from '../../../middleware.config';
+import { cartShippingCountryExtension } from '../../cart-shipping-country/cartShippingCountry';
 import { cartQuantityExtension, setCartItemQuantity } from '../cartQuantity';
 import type { CartQuantityContext, CartQuantityResponse } from '../types';
 
@@ -132,7 +133,11 @@ describe('cart quantity middleware', () => {
 
   it('should preserve existing extensions and override only quantity updates', () => {
     const existing = { name: 'existing-extension' };
-    expect(config.integrations.plentysystems.extensions([existing])).toEqual([existing, cartQuantityExtension]);
+    expect(config.integrations.plentysystems.extensions([existing])).toEqual([
+      existing,
+      cartQuantityExtension,
+      cartShippingCountryExtension,
+    ]);
     expect(Object.keys(cartQuantityExtension.extendApiMethods)).toEqual(['setCartItemQuantity']);
   });
 

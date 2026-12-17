@@ -415,6 +415,9 @@
     "info": { "heading": "Contactgegevens", "email": "E-mail" }
   },
   "cart": {
+    "deliveryCountry": "Land van levering",
+    "changeDeliveryAddressCountry": "Wijzig uw adres tijdens het afrekenen om het land van levering aan te passen.",
+    "deliveryCountryError": "Het land van levering kon niet worden gewijzigd. Probeer het opnieuw.",
     "empty": "Uw winkelwagen is leeg",
     "emptyImageAlt": "Afbeelding van een lege winkelwagen",
     "emptyNotification": "Er zitten geen artikelen in uw winkelwagen",

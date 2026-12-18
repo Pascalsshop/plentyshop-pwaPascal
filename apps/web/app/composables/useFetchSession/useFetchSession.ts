@@ -28,8 +28,10 @@ export const useFetchSession = () => {
         setCart(data.basket);
         setUser(data.user);
       }
+      return Boolean(data);
     } catch (error) {
       useHandleError(error as ApiError);
+      return false;
     } finally {
       state.value.loading = false;
     }

@@ -385,6 +385,8 @@
     }
   },
   "checkout": {
+    "deliveryCountryHint": "Speichern Sie die Lieferadresse, um Preise, Steuern und Versandarten für dieses Land zu aktualisieren.",
+    "deliveryAddressUpdateFailed": "Das Lieferland und die neuen Beträge konnten noch nicht bestätigt werden. Bitte speichern Sie die Adresse erneut.",
     "backToCheckout": "Zurück zur Kasse",
     "continueAsGuest": "Weiter als Gast",
     "exportDeliveryNotice": "Mit der Bestellung nehme ich zur Kenntnis, dass der Versand aus dem Land {shopCountry} in das Zielland {deliveryCountry} erfolgt. Die dortige Mehrwertsteuer, die Verzollungskosten und Zölle sind in der Endsumme der Bestellung nicht inbegriffen und sind Dritten zu bezahlen. Sie gehen zu meinen Lasten.",

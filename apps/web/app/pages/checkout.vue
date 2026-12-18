@@ -11,7 +11,7 @@
           <UiDivider id="top-contact-information-divider" />
           <ContactInformation id="contact-information" />
           <UiDivider id="top-shipping-divider" />
-          <AddressContainer id="shipping-address" :key="0" :type="AddressType.Shipping" />
+          <AddressContainer id="shipping-address" :key="0" :type="AddressType.Shipping" class="scroll-mt-28" />
           <UiDivider id="top-billing-divider" />
           <div v-if="showBillingAddressSection">
             <AddressContainer id="billing-address" :key="1" :type="AddressType.Billing" />
@@ -40,17 +40,26 @@
           <UiDivider class="mb-10" />
           <CheckoutGeneralTerms />
         </div>
-        <div class="col-span-6 @xl:col-span-5">
+        <div class="col-span-6 @xl:col-span-5" :inert="shippingAddressUpdating" :aria-busy="shippingAddressUpdating">
           <div v-for="(cartItem, index) in cart?.items" :key="cartItem.id">
             <UiCartProductCard :cart-item="cartItem" :class="{ 'border-t': index === 0 }" />
           </div>
-          <div class="relative @md:sticky @md:top-20 h-fit" :class="{ 'pointer-events-none opacity-50': cartLoading }">
+          <div
+            class="relative @md:sticky @md:top-20 h-fit"
+            :class="{ 'pointer-events-none opacity-50': cartLoading || shippingAddressUpdating }"
+          >
             <SfLoaderCircular
-              v-if="cartLoading"
+              v-if="cartLoading || shippingAddressUpdating"
               class="absolute top-[130px] right-0 left-0 m-auto z-loader"
               size="2xl"
             />
             <Coupon />
+            <div v-if="deliveryCountry" class="flex flex-wrap items-baseline justify-between gap-2 px-4 pt-4 @md:px-6">
+              <span class="text-sm">{{ t('cart.deliveryCountry') }}</span>
+              <a href="#shipping-address" class="text-sm font-semibold underline underline-offset-2">
+                {{ deliveryCountry }}
+              </a>
+            </div>
             <OrderSummary v-if="cart" :cart="cart" class="mt-4">
               <CheckoutExportDeliveryHint v-if="cart.isExportDelivery" />
               <ClientOnly>
@@ -77,13 +86,16 @@ defineI18nRoute({
 });
 
 definePageMeta({
-  layout: 'simplified-header-and-footer',
   pageType: 'static',
   middleware: ['reject-empty-checkout'],
 });
 
 const { emit } = usePlentyEvent();
-const { countryHasDelivery, hasCheckoutAddress } = useCheckoutAddress(AddressType.Shipping);
+const {
+  countryHasDelivery,
+  hasCheckoutAddress,
+  loading: activatingShippingAddress,
+} = useCheckoutAddress(AddressType.Shipping);
 const checkoutReady = ref(false);
 const {
   cart,
@@ -93,12 +105,21 @@ const {
   setBillingSkeleton,
   setShippingSkeleton,
   showBillingAddressSection,
+  shippingAddressUpdating,
 } = useCheckout();
+const { localeCountryName } = useAggregatedCountries();
+const deliveryCountry = computed(() => localeCountryName(String(cartGetters.getShippingCountryId(cart.value))));
 const { preferredDeliveryAvailable } = usePreferredDelivery();
 const { fetchPaymentMethods } = usePaymentMethods();
 const { getScript } = usePayPal();
-const { disableShippingPayment, handleShippingMethodUpdate, handlePaymentMethodUpdate } =
-  useCheckoutPagePaymentAndShipping();
+const {
+  disableShippingPayment: updatingMethods,
+  handleShippingMethodUpdate,
+  handlePaymentMethodUpdate,
+} = useCheckoutPagePaymentAndShipping();
+const disableShippingPayment = computed(
+  () => shippingAddressUpdating.value || activatingShippingAddress.value || updatingMethods.value,
+);
 
 emit('frontend:beginCheckout', cart.value);
 if (import.meta.client) useLogEvent().logOpeningCheckout();

@@ -18,6 +18,7 @@ export const useCheckout = (cacheKey = '') => {
     init: false,
     shippingSkeleton: true,
     billingSkeleton: true,
+    shippingAddressUpdating: false,
     showBillingAddressSection: false,
   }));
 

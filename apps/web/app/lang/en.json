@@ -385,6 +385,8 @@
     }
   },
   "checkout": {
+    "deliveryCountryHint": "Save the delivery address to update prices, taxes and shipping options for this country.",
+    "deliveryAddressUpdateFailed": "We could not confirm the delivery country and updated amounts. Please save the address again.",
     "backToCheckout": "Back to Checkout",
     "continueAsGuest": "Continue as guest",
     "exportDeliveryNotice": "By placing the order I recognise that my order is shipped from {shopCountry} to {deliveryCountry}. The local VAT, costs of customs clearance and customs duties are not included in the total amount of the order and have to be settled with third parties. I bear the costs.",

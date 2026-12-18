@@ -6,24 +6,26 @@ export const useCheckoutAddress = (type: AddressType) => {
     loading: false,
   }));
 
-  const setCheckoutAddress = async (address: Address) => {
+  const set = async (address: Address, clientOnly = false) => {
+    if (clientOnly) {
+      state.value.checkoutAddress = address;
+      return true;
+    }
+
+    state.value.loading = true;
     try {
-      state.value.loading = true;
       await useSdk().plentysystems.setCheckoutAddress({
         typeId: type,
         addressId: Number(address.id),
       });
-      state.value.loading = false;
+      state.value.checkoutAddress = address;
+      return true;
     } catch (error: unknown) {
       useHandleError(error as ApiError);
+      return false;
+    } finally {
       state.value.loading = false;
     }
-  };
-
-  const set = async (address: Address, clientOnly = false) => {
-    state.value.checkoutAddress = address;
-    if (clientOnly) return;
-    await setCheckoutAddress(address);
   };
 
   const handleGuestAddressCleanup = (addressId: number) => {

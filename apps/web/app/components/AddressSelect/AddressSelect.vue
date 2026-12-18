@@ -72,6 +72,7 @@ const { primaryAddressId, set: setPrimaryAddress } = usePrimaryAddress(type);
 const { checkoutAddress, set: setCheckoutAddress, clear: clearCheckoutAddress } = useCheckoutAddress(type);
 const { isOpen, open, close } = useDisclosure();
 const { refreshAddressDependencies } = useAddressForm(AddressType.Shipping);
+const { shippingAddressUpdating } = useCheckout();
 
 const emit = defineEmits<{
   (event: 'edit', address: Address): void;
@@ -116,9 +117,14 @@ const handleAddressButtonTrigger = () => {
 
 const persistCheckoutAddress = async (address: Address) => {
   isOpen.value = false;
-  if (checkoutAddress.value?.id === address.id) return;
+  if (checkoutAddress.value?.id === address.id || shippingAddressUpdating.value) return;
 
-  await setCheckoutAddress(address).then(() => refreshAddressDependencies());
+  shippingAddressUpdating.value = true;
+  try {
+    if (await setCheckoutAddress(address)) await refreshAddressDependencies();
+  } finally {
+    shippingAddressUpdating.value = false;
+  }
 };
 
 const handleSetCheckoutAddress = async (address: Address) => {

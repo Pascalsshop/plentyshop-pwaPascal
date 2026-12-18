@@ -12,18 +12,22 @@
   max-width: 1600px;
   padding-left: 0;
   padding-right: 0;
+  margin-bottom: 0;
 }
 .amikon-checkout :deep(h1) {
   font-size: 28px;
-  font-weight: 400;
+  font-weight: 600;
   line-height: 1.3;
   padding-left: 0;
 }
 .amikon-checkout :deep([data-testid='contact-information']),
 .amikon-checkout :deep([data-testid='checkout-address']),
 .amikon-checkout :deep([data-testid='shipping-method']),
-.amikon-checkout :deep([data-testid='checkout-payment']) {
+.amikon-checkout :deep([data-testid='checkout-payment']),
+.amikon-checkout :deep([data-testid='guest-checkout-options']) {
   background: white;
+  border: 1px solid #e8e5ee;
+  border-radius: 8px;
   padding: 24px;
   margin: 0 0 20px;
   min-width: 0;
@@ -31,9 +35,10 @@
 .amikon-checkout :deep([data-testid='contact-information'] h2),
 .amikon-checkout :deep([data-testid='checkout-address'] h2),
 .amikon-checkout :deep([data-testid='shipping-method'] h3),
+.amikon-checkout :deep([data-testid='guest-checkout-options'] h2),
 .amikon-checkout :deep([data-testid='checkout-payment'] legend) {
   font-size: 21px;
-  font-weight: 400;
+  font-weight: 600;
   line-height: 1.3;
   color: #392f6e;
 }
@@ -60,14 +65,16 @@
   background: #f2effa;
   border-color: #392f6e;
 }
-.amikon-checkout :deep([data-testid='save-address']:not(:disabled)) {
+.amikon-checkout :deep([data-testid^='save-address-']:not(:disabled)),
+.amikon-checkout :deep([data-testid='guest-checkout-button']) {
   background: #392f6e;
   color: white;
 }
 .amikon-checkout :deep([data-testid='order-summary']) {
   background: white;
   box-shadow: none;
-  border: 0;
+  border: 1px solid #e8e5ee;
+  border-radius: 8px;
 }
 .amikon-checkout :deep([data-testid='order-summary'] > div:first-child) {
   flex-wrap: wrap;
@@ -101,6 +108,7 @@
   .amikon-checkout :deep([data-testid='contact-information']),
   .amikon-checkout :deep([data-testid='checkout-address']),
   .amikon-checkout :deep([data-testid='shipping-method']),
+  .amikon-checkout :deep([data-testid='guest-checkout-options']),
   .amikon-checkout :deep([data-testid='checkout-payment']) {
     padding: 16px;
   }

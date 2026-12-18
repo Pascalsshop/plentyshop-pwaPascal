@@ -437,6 +437,8 @@
     "methodChanged": "Le mode de paiement sélectionné n’est plus disponible."
   },
   "checkout": {
+    "deliveryCountryHint": "Enregistrez l’adresse de livraison pour actualiser les prix, les taxes et les modes de livraison pour ce pays.",
+    "deliveryAddressUpdateFailed": "Le pays de livraison et les nouveaux montants n’ont pas pu être confirmés. Veuillez enregistrer à nouveau l’adresse.",
     "backToCheckout": "Retour à la caisse",
     "continueAsGuest": "Continuer en tant qu’invité",
     "fields": {

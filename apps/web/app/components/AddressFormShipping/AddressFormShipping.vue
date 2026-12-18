@@ -3,8 +3,38 @@
     novalidate
     class="grid grid-cols-1 @md:grid-cols-[50%_1fr_120px] gap-4"
     data-testid="shipping-address-form"
+    :aria-busy="shippingAddressUpdating"
+    :inert="shippingAddressUpdating"
     @submit.prevent="validateAndSubmitForm"
   >
+    <label class="@md:col-span-3" for="checkout-delivery-country">
+      <UiFormLabel>{{ t('cart.deliveryCountry') }} {{ t('form.required') }}</UiFormLabel>
+      <SfSelect
+        id="checkout-delivery-country"
+        v-model="country"
+        name="country"
+        v-bind="countryAttributes"
+        :placeholder="t('form.selectPlaceholder')"
+        :invalid="!!errors['country']"
+        aria-describedby="checkout-delivery-country-hint"
+        wrapper-class-name="bg-white"
+        class="!ring-1 !ring-neutral-200"
+        autocomplete="country"
+      >
+        <option
+          v-for="shippingCountry in shippingCountries"
+          :key="shippingCountry.id"
+          :value="String(shippingCountry.id)"
+        >
+          {{ shippingCountry.currLangName }}
+        </option>
+      </SfSelect>
+      <span id="checkout-delivery-country-hint" class="block mt-1 text-sm text-neutral-700">
+        {{ t('checkout.deliveryCountryHint') }}
+      </span>
+      <ErrorMessage as="span" name="country" class="flex text-negative-700 text-sm mt-2" />
+    </label>
+
     <label>
       <UiFormLabel class="flex">
         <span class="mr-1">
@@ -137,28 +167,9 @@
       <ErrorMessage as="span" name="city" class="flex text-negative-700 text-sm mt-2" />
     </label>
 
-    <label class="@md:col-span-3">
-      <UiFormLabel>{{ t('form.countryLabel') }} {{ t('form.required') }}</UiFormLabel>
-      <SfSelect
-        v-model="country"
-        name="country"
-        v-bind="countryAttributes"
-        :placeholder="t('form.selectPlaceholder')"
-        :invalid="!!errors['country']"
-        wrapper-class-name="bg-white"
-        class="!ring-1 !ring-neutral-200"
-        autocomplete="country-name"
-      >
-        <option
-          v-for="(shippingCountry, index) in shippingCountries"
-          :key="`shipping-country-${index}`"
-          :value="shippingCountry.id.toString()"
-        >
-          {{ shippingCountry.currLangName }}
-        </option>
-      </SfSelect>
-      <ErrorMessage as="span" name="country" class="flex text-negative-700 text-sm mt-2" />
-    </label>
+    <p v-if="addressUpdateFailed" role="alert" class="@md:col-span-3 text-negative-700 text-sm">
+      {{ t('checkout.deliveryAddressUpdateFailed') }}
+    </p>
 
     <div
       v-if="!restrictedAddresses || showAddressSaveButton"
@@ -172,7 +183,7 @@
       <div v-if="showAddressSaveButton" :class="{ 'mt-3 @sm:mt-0': !restrictedAddresses }" class="flex items-center">
         <UiButton
           :data-testid="`save-address-${AddressType.Shipping}`"
-          :disabled="formIsLoading"
+          :disabled="disabled || shippingAddressUpdating"
           variant="secondary"
           type="submit"
         >
@@ -181,7 +192,7 @@
 
         <UiButton
           v-if="hasShippingAddress"
-          :disabled="formIsLoading || disabled"
+          :disabled="shippingAddressUpdating || disabled"
           variant="secondary"
           class="ml-2"
           :data-testid="`close-address-${AddressType.Shipping}`"
@@ -196,7 +207,7 @@
 </template>
 
 <script setup lang="ts">
-import { type Address, AddressType, ApiError, userAddressGetters } from '@plentymarkets/shop-api';
+import { type Address, AddressType, ApiError, cartGetters, userAddressGetters } from '@plentymarkets/shop-api';
 import { SfCheckbox, SfIconClose, SfInput, SfSelect } from '@storefront-ui/vue';
 import { ErrorMessage, useForm } from 'vee-validate';
 import type { AddressFormShippingProps } from './types';
@@ -204,6 +215,7 @@ import type { AddressFormShippingProps } from './types';
 const { disabled, address, addAddress = false } = defineProps<AddressFormShippingProps>();
 
 const { isGuest, missingGuestCheckoutEmail, backToContactInformation } = useCustomer();
+const { data: cart } = useCart();
 const { fetchSession } = useFetchSession();
 const { default: shippingCountries } = useAggregatedCountries();
 const { shippingAsBilling } = useShippingAsBilling();
@@ -215,9 +227,8 @@ const { set: setBillingAddress } = useCheckoutAddress(AddressType.Billing);
 const { hasCheckoutAddress: hasBillingAddress } = useCheckoutAddress(AddressType.Billing);
 const { addressToSave: billingAddressToSave, save: saveBillingAddress } = useAddressForm(AddressType.Billing);
 const { restrictedAddresses } = useRestrictedAddress();
-const { setShippingSkeleton, showBillingAddressSection } = useCheckout();
+const { shippingAddressUpdating, showBillingAddressSection } = useCheckout();
 const {
-  isLoading: formIsLoading,
   add: showNewForm,
   open: editing,
   addressToEdit,
@@ -229,7 +240,12 @@ const {
   refreshAddressDependencies,
 } = useAddressForm(AddressType.Shipping);
 const { invalidVAT, clearInvalidVAT, vatServerError } = useCreateAddress(AddressType.Shipping);
-const { defineField, errors, setValues, validate, handleSubmit } = useForm({ validationSchema: shippingSchema });
+const basketCountry = cartGetters.getShippingCountryId(cart.value);
+const countryIsAvailable = shippingCountries.value.some(({ id }) => id === basketCountry);
+const { defineField, errors, setValues, handleSubmit } = useForm({
+  validationSchema: shippingSchema,
+  initialValues: addAddress && countryIsAvailable ? { country: String(basketCountry) } : undefined,
+});
 
 const { labelText: firstNameLabelText, helperText: firstNameHelperText } = useFormLabel(
   t('form.firstNameLabel'),
@@ -251,6 +267,8 @@ const [companyName, companyNameAttributes] = defineField('companyName');
 const [vatNumber, vatNumberAttributes] = defineField('vatNumber');
 
 const showAddressSaveButton = computed(() => editing.value || showNewForm.value);
+const addressUpdateFailed = ref(false);
+const savedAddressId = ref(address?.id);
 
 if (!addAddress && address) {
   hasShippingCompany.value = shippingAddressToSave.value?.companyName
@@ -292,94 +310,80 @@ const setDefaultFormValues = () => {
   };
 };
 
-const handleSaveShippingAsBilling = async (shippingAddressForm: Address) => {
-  if (!restrictedAddresses.value && shippingAsBilling.value) {
-    billingAddressToSave.value = isGuest.value
-      ? (shippingAddresses.value[0] as Address)
-      : (shippingAddressForm as Address);
+const saveSameBillingAddress = async (shippingAddressForm: Address, savedAddress: Address) => {
+  if (restrictedAddresses.value || !shippingAsBilling.value) return true;
 
-    if (addAddress) billingAddressToSave.value.primary = true;
-    if (!hasShippingCompany.value) {
-      billingAddressToSave.value.companyName = '';
-      billingAddressToSave.value.vatNumber = '';
-    }
-
-    await saveBillingAddress();
+  billingAddressToSave.value = { ...(isGuest.value ? savedAddress : shippingAddressForm) };
+  if (addAddress) billingAddressToSave.value.primary = true;
+  if (!hasShippingCompany.value) {
+    billingAddressToSave.value.companyName = '';
+    billingAddressToSave.value.vatNumber = '';
   }
-};
+  if (!(await saveBillingAddress())) return false;
 
-const handleShippingPrimaryAddress = async () => {
-  if (shippingAddresses.value.length > 0) {
-    await setShippingAddress(
-      addAddress || isGuest.value
-        ? (shippingAddresses.value[0] as Address)
-        : (userAddressGetters.getDefault(shippingAddresses.value) as Address),
-      !addAddress,
-    );
+  const billingAddress =
+    addAddress || isGuest.value ? billingAddresses.value[0] : userAddressGetters.getDefault(billingAddresses.value);
+  if (!billingAddress || !(await setBillingAddress(billingAddress as Address))) return false;
 
-    usePrimaryAddress(AddressType.Shipping).primaryAddressId.value =
-      shippingAddresses.value?.find((item) => item.primary === true)?.id || -1;
-  }
-};
-
-const handleBillingPrimaryAddress = async () => {
-  if (!restrictedAddresses.value && shippingAsBilling.value && billingAddresses.value.length > 0) {
-    await setBillingAddress(
-      addAddress || isGuest.value
-        ? (billingAddresses.value[0] as Address)
-        : (userAddressGetters.getDefault(billingAddresses.value) as Address),
-      false,
-    );
-
-    usePrimaryAddress(AddressType.Billing).primaryAddressId.value =
-      billingAddresses.value?.find((item) => item.primary === true)?.id || -1;
-  }
+  usePrimaryAddress(AddressType.Billing).primaryAddressId.value =
+    billingAddresses.value.find((item) => item.primary === true)?.id || -1;
+  return true;
 };
 
 const validateAndSubmitForm = async () => {
-  const formData = await validate();
-
-  if (formIsLoading.value) return;
+  if (disabled || shippingAddressUpdating.value) return;
   if (missingGuestCheckoutEmail.value) return backToContactInformation();
 
-  if (formData.valid) {
-    if (hasShippingCompany.value) setDefaultFormValues();
-
+  addressUpdateFailed.value = false;
+  shippingAddressUpdating.value = true;
+  try {
+    let updated: boolean | undefined;
     try {
-      setShippingSkeleton(true);
-      await submitForm();
+      updated = await submitForm();
     } catch (error) {
-      if (error instanceof Error) {
-        if (error.message === getErrorCode('1400')) {
-          await fetchSession();
-          await submitForm();
-        }
-      } else if (error instanceof ApiError) {
-        useHandleError(error);
-      }
-    } finally {
-      setShippingSkeleton(false);
-      formIsLoading.value = false;
+      if (!(error instanceof Error) || error.message !== getErrorCode('1400')) throw error;
+      await fetchSession();
+      updated = await submitForm();
     }
-
-    if (showNewForm.value && !invalidVAT.value && !vatServerError.value) showNewForm.value = false;
+    if (updated) {
+      showNewForm.value = false;
+      editing.value = false;
+    }
+    addressUpdateFailed.value = updated === false;
+  } catch (error) {
+    if (error instanceof ApiError) useHandleError(error);
+    addressUpdateFailed.value = !invalidVAT.value && !vatServerError.value;
+  } finally {
+    shippingAddressUpdating.value = false;
   }
 };
 
-const submitForm = handleSubmit((shippingAddressForm) => {
-  shippingAddressToSave.value = shippingAddressForm as Address;
-
+const submitForm = handleSubmit(async (shippingAddressForm) => {
+  if (hasShippingCompany.value) setDefaultFormValues();
+  shippingAddressToSave.value = { ...shippingAddressForm, id: savedAddressId.value } as Address;
   if (addAddress) shippingAddressToSave.value.primary = true;
   if (!hasShippingCompany.value) {
     shippingAddressToSave.value.companyName = '';
     shippingAddressToSave.value.vatNumber = '';
   }
-  return saveShippingAddress()
-    .then(() => handleSaveShippingAsBilling(shippingAddressForm as Address))
-    .then(() => handleShippingPrimaryAddress())
-    .then(() => handleBillingPrimaryAddress())
-    .then(() => refreshAddressDependencies())
-    .then(() => handleCartTotalChanges());
+  const previousAddressIds = new Set(shippingAddresses.value.map(({ id }) => id));
+  if (!(await saveShippingAddress(false))) return false;
+
+  const savedAddress = savedAddressId.value
+    ? shippingAddresses.value.find(({ id }) => id === savedAddressId.value)
+    : (shippingAddresses.value.find(({ id }) => !previousAddressIds.has(id)) ??
+      (isGuest.value ? shippingAddresses.value[0] : undefined));
+  if (!savedAddress) return false;
+
+  savedAddressId.value = savedAddress.id;
+  if (!(await setShippingAddress(savedAddress))) return false;
+  usePrimaryAddress(AddressType.Shipping).primaryAddressId.value =
+    shippingAddresses.value.find((item) => item.primary === true)?.id || -1;
+
+  if (!(await saveSameBillingAddress(shippingAddressToSave.value, savedAddress))) return false;
+  if (!(await refreshAddressDependencies())) return false;
+  await handleCartTotalChanges();
+  return cartGetters.getShippingCountryId(cart.value) === Number(shippingAddressForm.country);
 });
 
 const edit = (address: Address) => {

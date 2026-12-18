@@ -437,6 +437,8 @@
     "methodChanged": "De gekozen betaalmethode is niet meer beschikbaar."
   },
   "checkout": {
+    "deliveryCountryHint": "Sla het afleveradres op om de prijzen, btw en verzendopties voor dit land bij te werken.",
+    "deliveryAddressUpdateFailed": "Het land van levering en de bijgewerkte bedragen konden niet worden bevestigd. Sla het adres opnieuw op.",
     "backToCheckout": "Terug naar de kassa",
     "continueAsGuest": "Verdergaan als gast",
     "fields": {

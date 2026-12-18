@@ -24,7 +24,7 @@
 </template>
 
 <script setup lang="ts">
-import { paymentProviderGetters } from '@plentymarkets/shop-api';
+import { AddressType, cartGetters, paymentProviderGetters } from '@plentymarkets/shop-api';
 import { SfLoaderCircular } from '@storefront-ui/vue';
 import type { PaymentButtonComponent } from '@plentymarkets/shop-core';
 
@@ -51,16 +51,19 @@ const {
   anyAddressFormIsOpen,
   hasShippingAddress,
   hasBillingAddress,
+  shippingAddressUpdating,
   backToFormEditing,
   validateTerms,
   scrollToShippingAddress,
 } = useCheckout();
+const { checkoutAddress: shippingAddress } = useCheckoutAddress(AddressType.Shipping);
 
 const { disableShippingPayment, paymentMethods, selectedPaymentId } = useCheckoutPagePaymentAndShipping();
 const disableBuyButton = computed(
   () =>
     createOrderLoading.value ||
     disableShippingPayment.value ||
+    shippingAddressUpdating.value ||
     cartLoading.value ||
     additionalInformationLoading.value ||
     navigationInProgress.value ||
@@ -100,6 +103,12 @@ const readyToBuy = () => {
 
   if (!hasShippingAddress.value || !hasBillingAddress.value) {
     send({ type: 'secondary', message: t('error.checkout.missingAddress') });
+    scrollToShippingAddress();
+    return false;
+  }
+
+  if (cartGetters.getShippingCountryId(cart.value) !== Number(shippingAddress.value.country)) {
+    send({ type: 'secondary', message: t('checkout.deliveryAddressUpdateFailed') });
     scrollToShippingAddress();
     return false;
   }

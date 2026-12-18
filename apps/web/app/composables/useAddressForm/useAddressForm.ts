@@ -4,7 +4,7 @@ import { boolean, object, string } from 'yup';
 
 export const useAddressForm = (type: AddressType) => {
   const { create, clearInvalidVAT } = useCreateAddress(type);
-  const { selectedMethod, getShippingMethods } = useCartShippingMethods();
+  const { getShippingMethods } = useCartShippingMethods();
   const { fetchPaymentMethods } = usePaymentMethods();
   const { fetchSession } = useFetchSession();
   const { data: cartData } = useCart();
@@ -40,20 +40,21 @@ export const useAddressForm = (type: AddressType) => {
     state.value.addressToEdit = {} as Address;
   };
 
-  const save = async () => {
+  const save = async (closeForm = true) => {
     if (!state.value.addressToSave) return true;
     state.value.isLoading = true;
 
-    const response = await create(state.value.addressToSave as Address);
-    state.value.open = false;
-    state.value.isLoading = false;
-    clearInvalidVAT();
-
-    if (response) {
-      state.value.add = false;
+    try {
+      const response = await create(state.value.addressToSave as Address);
+      if (closeForm && response) {
+        state.value.open = false;
+        state.value.add = false;
+      }
+      clearInvalidVAT();
+      return response;
+    } finally {
+      state.value.isLoading = false;
     }
-
-    return response;
   };
 
   const validationSchema = toTypedSchema(
@@ -98,27 +99,24 @@ export const useAddressForm = (type: AddressType) => {
     }),
   );
 
-  const notifyIfShippingChanged = () => {
-    if (
-      !restrictedAddresses.value &&
-      selectedMethod.value &&
-      shippingProviderGetters.getShippingProfileId(cartData.value).toString() !==
-        shippingProviderGetters.getParcelServicePresetId(selectedMethod.value)
-    ) {
-      send({ message: t('shipping.methodChanged'), type: 'warning' });
-    }
-  };
-
-  const notifyIfBillingChanged = () => {
-    if (cartData.value.methodOfPaymentId !== cartData.value.methodOfPaymentId) {
-      if (!restrictedAddresses.value) send({ message: t('billing.methodChanged'), type: 'warning' });
-    }
-  };
-
   const refreshAddressDependencies = async () => {
-    await Promise.all([fetchSession(), getShippingMethods(), fetchPaymentMethods()]);
-    notifyIfShippingChanged();
-    notifyIfBillingChanged();
+    const previousShippingProfile = shippingProviderGetters.getShippingProfileId(cartData.value);
+    const previousPaymentMethod = cartData.value.methodOfPaymentId;
+    if (!(await fetchSession())) return false;
+
+    await Promise.all([getShippingMethods(), fetchPaymentMethods()]);
+
+    if (!restrictedAddresses.value) {
+      if (
+        previousShippingProfile &&
+        previousShippingProfile !== shippingProviderGetters.getShippingProfileId(cartData.value)
+      ) {
+        send({ message: t('shipping.methodChanged'), type: 'warning' });
+      }
+      if (previousPaymentMethod && previousPaymentMethod !== cartData.value.methodOfPaymentId) {
+        send({ message: t('billing.methodChanged'), type: 'warning' });
+      }
+    }
 
     const { hasCheckoutAddress: hasBillingAddress, set: setBillingAddress } = useCheckoutAddress(AddressType.Billing);
     const { showBillingAddressSection } = useCheckout();
@@ -135,6 +133,7 @@ export const useAddressForm = (type: AddressType) => {
     if (cartData.value.customerInvoiceAddressId) {
       showBillingAddressSection.value = true;
     }
+    return true;
   };
 
   return {
